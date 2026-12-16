@@ -1,6 +1,6 @@
 # 与 Matt Pocock 工程技能协作
 
-依据 [mattpocock/skills 4cf254e](https://github.com/mattpocock/skills/tree/4cf254eb8ad1036500595515332f8b3030c25cce)。项目已有的配置和有效约定决定接手顺序。这里列出兼容建议，具体路径由维护者与 Agent 核对，[结构检查脚本](../scripts/project_memory.py)只检查默认文件。
+依据 [mattpocock/skills 4cf254e](https://github.com/mattpocock/skills/tree/4cf254eb8ad1036500595515332f8b3030c25cce)。项目已有的配置和有效约定决定接手顺序。具体路径由维护者与 Agent 核对。[脚本](../scripts/project_memory.py)的 `check` 只检查默认文件。已有行内链接的自定义文档可用 [walk](cross-project-reuse.md#按交接路线复核) 指定路线。
 
 ## 先确认项目使用的约定
 

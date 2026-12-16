@@ -11,7 +11,8 @@
 | 新项目或只有 README 的仓库 | 预览后生成缺少的模板，补上一条真实规则和对应测试。 |
 | 已有代码、规范或任务系统 | 先查每项信息由哪个文件负责。见[存量接入](docs/cross-project-reuse.md#已有项目)和 [Matt Pocock 技能兼容说明](docs/matt-pocock-review.md)。 |
 | 已采用 AGE | 保留原有上下文、权限和审查流程，按[职责对照](docs/cross-project-reuse.md#已有-age-项目)查漏。 |
-| 继续一项工作 | 从项目入口和原任务开始，核对当前代码及上次被测版本。无需重复初始化。 |
+| 继续一项工作 | [检查交接路线](#检查交接路线)，核对当前代码及上次被测版本。无需重复初始化。 |
+| 多次执行同一流程 | 将长期规则和每轮产物分开。确实需要独立交接时再选用[步骤模板](optional/stage.md)。 |
 
 ### 用 Skill 操作
 
@@ -51,6 +52,17 @@ python3 scripts/project_memory.py check "$TARGET"
 ```
 
 刚生成的文件含占位符，返回 1 属于预期。填好后重新检查，并运行目标项目自己的测试。即使结构检查返回 0，仍要用行为验证判断任务能否关闭。
+
+## 检查交接路线
+
+删除一个链接后，指向的文档可能还在，接手者却找不到了。用 `walk` 检查入口是否依次链接到任务和项目约定。以下示例直接检查本仓库。
+
+```sh
+python3 scripts/project_memory.py walk .
+python3 scripts/project_memory.py walk . AGENTS.md docs/project.md docs/handoff.md
+```
+
+第一条沿默认的 `AGENTS.md → tasks/todo.md → docs/project.md` 检查。第二条明确指定另一条路线。看到行号后，按文中所指的版本复核输入、规则和产物。即使末页写着失败，链接也可以全部有效。详见[检查边界](docs/cross-project-reuse.md#按交接路线复核)与[对抗性审查](docs/icm-review.md)。
 
 ## 怎样判断一条记录值得保留
 

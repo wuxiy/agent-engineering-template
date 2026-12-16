@@ -61,3 +61,25 @@ python3 -B -m unittest -v
 该对照同时改变了文档和提交历史，不能把结果归因于某一个文件。若要检验某条入口提示的作用，可以固定代码、权限、任务和验收答案，每轮只改变一个条件。记录是否误用旧决定、是否错误关闭、首次有效验证耗时与额外追问次数。
 
 另见[只有正例通过时如何复核](matt-pocock-review.md#反例测试)。该案例验证的是测试覆盖范围。
+
+## 如果程序正确，稿件却换过版本
+
+以开源周报为例，程序测试能说明筛选逻辑通过，编辑验收还要确认具体稿件。将公开条件放在长期规则里，按期保存来源清单和交付稿。在原任务中记录使用的规则版本、清单版本、编辑验收对象与结果。发布权限另行核对。
+
+用[对照样例](icm-review.md#复现方法)练习。以下命令只在临时目录生成演练材料。对比 B 和 D 两份回执与各自的实际稿件。
+
+```sh
+cases=$(python3 -B tests/handoff_cases.py)
+python3 -B - "$cases/weekly" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+
+for group in ("B", "D"):
+    issue = Path(sys.argv[1]) / group / "07"
+    print(group, (issue / "check.md").read_text().strip())
+    print("当前稿", hashlib.sha256((issue / "weekly.md").read_bytes()).hexdigest())
+PY
+```
+
+B 的回执摘要以 `58ddb8c1` 开头，实际稿件以 `8d262f6b` 开头，需重新验收。D 的两个完整摘要一致。只在核实规则和清单也适用后，才能沿用对应结论。不要为了匹配新稿直接改写旧回执。

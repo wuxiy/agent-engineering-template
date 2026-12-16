@@ -8,6 +8,8 @@ Git 将代码、规格和当时的验证依据放在同一版本下。需要复�
 
 项目入口只保留必要的阅读路径和操作边界。业务约定写在项目文档里，已完成的步骤和未完成的工作留在任务里。随着项目增长，按独立变化的职责拆分，避免提前维护多套目录。
 
+目录可以帮助接手者找文件，但同一路径下的产物可能已经变化。[ICM 对抗性审查](icm-review.md)给出链接断开、旧回执和跨机器缺件的复现实验。
+
 ## 从 AGE 借鉴什么
 
 参考 [Attractor-Guided Engineering 6c04306](https://github.com/entropy-cloud/attractor-guided-engineering-template/tree/6c043063f97239b7861aeae097c1ea9f92df77ee)。
