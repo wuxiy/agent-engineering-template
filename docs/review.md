@@ -1,25 +1,27 @@
-# 审查结论 · 如何选择项目记忆方案
+# 设计取舍与选型依据
 
-审查日期为 2026-12-16。对象是原会话中 Codex 与 Zcode 的交接方式和“AGE Lite+”提案。原答复在第 11 节冷启动测试开头达到读取上限，下文的测试设计与结论由本次独立给出。上游取样固定在 [AGE 6c04306](https://github.com/entropy-cloud/attractor-guided-engineering-template/tree/6c043063f97239b7861aeae097c1ea9f92df77ee)。
+项目记忆的价值在于，换一位维护者后，仍能定位有效约定、理解关键取舍，并在当前版本复验结果。小项目从[四文件模板](../starter/)开始。已有成熟工程流程的仓库，优先[沿用已有文档](cross-project-reuse.md#已有项目)。
 
-**建议保留 AGE 的文档归属规则。存量项目继续用原流程，新项目先用[四文件版](../starter/)。** 选择标准是换人或换 Agent 后，能否在没有旧会话的条件下，找到有效规则、识别过期结论并重现验收结果。以这个标准衡量，工程治理、规格管理和会话恢复各有合适的工具，无法根据目录完整度推出某个模板全面领先。
+## 为什么把文件放在项目里
 
-## 对原会话的逐项裁定
+Git 将代码、规格和当时的验证依据放在同一版本下。需要复查某个行为时，可以先找到那一版的要求，再比较代码与测试。外部笔记或检索服务可以帮助定位材料，最终依据仍要能追溯到项目记录。
 
-| 原建议或判断 | 审查结果 | 对长期使用的影响 |
+项目入口只保留必要的阅读路径和操作边界。业务约定写在项目文档里，已完成的步骤和未完成的工作留在任务里。随着项目增长，按独立变化的职责拆分，避免提前维护多套目录。
+
+## 从 AGE 借鉴什么
+
+参考 [Attractor-Guided Engineering 6c04306](https://github.com/entropy-cloud/attractor-guided-engineering-template/tree/6c043063f97239b7861aeae097c1ea9f92df77ee)。
+
+| 取舍 | 依据 | 应用方式 |
 | --- | --- | --- |
-| Git 管项目知识，外部记忆辅助检索 | 保留。把权威范围细化到具体问题 | 需求依据回答预期行为，代码与测试说明某版本表现，发布记录回答环境状态。每项各有依据 |
-| 默认 79 个、全量 90 个文件 | 数量可复核。[安装清单](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/install-age.manifest)去掉注释和空行后共 90 项，去除 9 个技术栈可选项和 2 个 pi-only 项后为 79 项 | 包含工具、指南、Hook。不能用清单数量推算每次读取量、维护工时或实际写入数 |
-| 小改也会被完整 Plan 流程拖累 | 修正。[正式计划规则](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/docs/guides/plan-authoring-and-execution.md#L5-L18)已允许低风险文案、样式和部分修复免正式计划，仍需验证和日志 | 选用完整 AGE 前，重点确认能否执行正式 Plan 要求的独立审查、执行和闭环审计。两个工具轮换本身不能证明角色独立 |
-| 从 AGENTS 直接经 index 找文档 | 补全。[消费者入口](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/template/AGENTS.md#L43-L59)先要求项目上下文和自主权限，再查任务相关文档 | 已装 AGE 的项目按本地版本读取。四文件版将最小权限边界放在入口，不默认加载历史 |
-| 决策记录放在 architecture/decisions | 需调整。[上游规范](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/docs/guides/doc-organization.md#L14-L43)要求架构目录保持现行语态，历史叙述与部分日期写法可能触发[时效检查](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/tools/check-doc-timeliness.mjs#L49-L103) | 新项目将历史决策放在独立目录。旧项目先查已有分析和决策文档，保留路径与引用 |
-| 通用 handoff、Roadmap、Plan 各记进度 | 采用原会话后段的简化建议，撤掉独立进度副本 | 轻量项目以任务文件交接。完整 AGE 保留工作项与 Plan 各自的状态位置，由指定步骤关闭 |
-| Lite、Standard、Enterprise 三套模板 | 暂缓。项目规模、生命周期与单次变更风险可以不同 | 一份基础骨架按触发条件拆分。小工具若涉及不可逆迁移也要写恢复方案和验证依据 |
-| 用脚本、CI、定期整理提升质量 | 部分采用 | 优先添加能复现已知错误的测试。链接有效、格式正确、声明已审查均不能证明实际行为或审查人身份 |
+| 维护一份有效规则 | [文档组织规范](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/docs/guides/doc-organization.md#L14-L43)区分现行规范与历史记录 | 现行架构就地更新，历史原因留在分析或决策记录。用[时效检查](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/tools/check-doc-timeliness.mjs#L49-L103)识别误写入规范的历史记录 |
+| 按任务选择阅读范围 | [项目入口](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/template/AGENTS.md#L43-L59)将上下文、权限与对应主文档分开 | 短入口指向有效文件，历史材料按需读取 |
+| 按风险安排验证 | [正式计划指南](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/docs/guides/plan-authoring-and-execution.md#L5-L18)允许部分低风险改动免正式计划，仍要求验证和日志 | 需要独立审查、执行、审计的项目保留既有角色分工。切换客户端本身不能证明审查独立 |
+| 轻量起步 | [安装清单](https://github.com/entropy-cloud/attractor-guided-engineering-template/blob/6c043063f97239b7861aeae097c1ea9f92df77ee/install-age.manifest)含工具、指南、钩子和可选内容，文件数量无法直接衡量维护工作 | 仅需要持久化文档和跨人交接时，使用基础模板。已有完整 AGE 的项目不降级 |
 
-## 哪些方案在特定问题上更好
+## 按问题选择补充工具
 
-下表判断来自一手资料和本次使用场景，未做多产品跑分。
+下表按工程需要给出建议，各方案的适用范围不同。
 
 | 实际痛点 | 可借鉴的方案 | 建议如何取舍 |
 | --- | --- | --- |
