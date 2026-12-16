@@ -150,6 +150,87 @@ class ProjectMemoryTest(unittest.TestCase):
         self.assertEqual(output.count("越界引用"), 2)
         self.assertEqual(before, self.snapshot())
 
+    def test_walk_requires_real_navigation_even_if_all_files_exist(self):
+        self.apply(self.preview())
+        self.assertIn("占位符", self.run_cli("walk", self.root, code=1))
+        for name in pm.FILES:
+            path = self.root / name
+            path.write_text(path.read_text().replace("待填写", "示例"))
+        self.run_cli("walk", self.root)
+        entry = self.root / "AGENTS.md"
+        entry.write_text("# 入口\n`[任务](tasks/todo.md)`\n~~~\n[任务](tasks/todo.md)\n~~~\n"
+                         "![图](tasks/todo.md) [外部](https://example.org/tasks/todo.md)")
+        self.run_cli("check", self.root)
+        failure = self.run_cli("walk", self.root, code=1)
+        self.assertIn("AGENTS.md → tasks/todo.md", failure)
+
+    def test_walk_selects_one_route_in_custom_project(self):
+        docs = self.root / "docs"
+        docs.mkdir()
+        (docs / "index.md").write_text("# 导航\n[交付](../本期%20稿件.md#正文) [旁支](lost.md)")
+        leaf = self.root / "本期 稿件.md"
+        leaf.write_text("# 正文\n[返回](docs/index.md)")
+        before = self.snapshot()
+        self.assertIn("REVIEW", self.run_cli("check", self.root, code=1))
+        out = self.run_cli("walk", self.root, "docs/index.md", leaf.name)
+        self.assertIn("docs/index.md:2", out)
+        self.assertEqual(before, self.snapshot())
+        leaf.write_text("  \n")
+        self.assertIn("空文件", self.run_cli("walk", self.root, "docs/index.md", leaf.name, code=1))
+
+    def test_walk_beyond_four_files_and_limits_of_a_pass(self):
+        files = {"AGENTS.md": "[任务](tasks/todo.md)", "README.md": "运行",
+                 "tasks/todo.md": "[约定](../docs/project.md)",
+                 "docs/project.md": "[导出](export.md)",
+                 "docs/export.md": "[验收](../out/check.md)"}
+        for name, text in files.items():
+            p = self.root / name
+            p.parent.mkdir(exist_ok=True)
+            p.write_text(text)
+        route = ("walk", self.root, "AGENTS.md", "tasks/todo.md", "docs/project.md",
+                 "docs/export.md", "out/check.md")
+        self.run_cli("check", self.root)
+        self.assertIn("缺少文件 out/check.md", self.run_cli(*route, code=1))
+        (self.root / "out").mkdir()
+        (self.root / "out/check.md").write_text("fail")
+        self.assertIn("未验证", self.run_cli(*route))
+        (self.root / "docs/project.md").write_text("现行规则")
+        self.assertIn("docs/project.md → docs/export.md", self.run_cli(*route, code=1))
+
+    def test_walk_rejects_unsafe_paths_and_invalid_routes(self):
+        (self.root / "AGENTS.md").write_text("[指引](alias/doc.md)")
+        (self.base / "doc.md").write_text("outside")
+        (self.root / "alias").symlink_to(self.base, target_is_directory=True)
+        for name in ("alias/doc.md", "../doc.md", self.base / "doc.md", "settings.json"):
+            self.assertIn("BLOCK", self.run_cli("walk", self.root, "AGENTS.md", name, code=2))
+        self.run_cli("walk", self.root, "AGENTS.md", code=2)
+        (self.root / "leaf.md").symlink_to(self.base / "doc.md")
+        self.run_cli("walk", self.root, "AGENTS.md", "leaf.md", code=2)
+
+    def test_walk_needs_a_portable_link_not_just_a_matching_name(self):
+        entry = self.root / "AGENTS.md"
+        target = self.root / "doc.md"
+        target.write_text("# 约定")
+        for bad in (target.as_uri(), f"<{target}>", "absent/../doc.md", "#doc.md", "%2Fdoc.md",
+                    "doc.md/", "doc.md/.", "doc.md%2F"):
+            entry.write_text(f"[规则]({bad})")
+            self.assertIn("缺少可用链接", self.run_cli("walk", self.root, entry.name, target.name, code=1))
+        entry.write_text("[约定](doc.md)")
+        self.run_cli("walk", self.root, entry.name, target.name)
+
+    def test_walk_ignores_hidden_and_example_links(self):
+        entry = self.root / "AGENTS.md"
+        (self.root / "稿件(1).md").write_text("本期")
+        route = ("walk", self.root, "AGENTS.md", "稿件(1).md")
+        link = "[稿件](稿件%281%29.md)"
+        for example in (f"`` {link} ``", f"> ```md\n> {link}\n> ```",
+                        f"<!-- {link} -->", f"<!--\n{link}\n-->"):
+            with self.subTest(example=example):
+                entry.write_text(example)
+                self.run_cli(*route, code=1)
+                entry.write_text(example + "\n[稿件](稿件(1).md)")
+                self.run_cli(*route)
+
     def test_detached_skill(self):
         bundle = self.base / "w-project-memory"
         shutil.copytree(ROOT / "skills" / bundle.name, bundle)
@@ -163,5 +244,6 @@ class ProjectMemoryTest(unittest.TestCase):
         self.assertEqual(token, self.preview())
         self.assertEqual(execute("init", self.root, "--apply", token).returncode, 0)
         self.assertEqual(execute("check", self.root).returncode, 1)
+        self.assertEqual(execute("walk", self.root).returncode, 1)
         for name in pm.FILES:
             self.assertEqual((self.root / name).read_bytes(), (pm.STARTER / name).read_bytes())
