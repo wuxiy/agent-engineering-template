@@ -2,7 +2,23 @@
 
 把项目约定、重要取舍和验收证据放在代码仓库中。接手者只靠当前版本的文件，就能查到要实现什么、为什么这样定、做到了哪一步，以及怎样复验。
 
-[新项目模板](starter/) · [已有项目接入](docs/cross-project-reuse.md) · [交接演练](docs/handoff.md) · [维护本仓库](docs/project.md)
+[新项目模板](starter/) · [已有项目接入](docs/cross-project-reuse.md) · [交接演练](docs/handoff.md) · [维护本仓库](docs/project.md) · [开发与验证](#开发与验证)
+
+## 先在临时项目试跑
+
+想知道原 README 会不会被覆盖、生成的入口能不能带你找到任务？在完整源码仓库根目录运行下列命令。需要 macOS 或 Linux、Python 3.9+ 标准库和可写临时目录。无需安装 Skill、提供密钥或联网。
+
+```sh
+python3 -B -m unittest -v tests.test_workflows.Workflows.test_readme_only
+```
+
+看到 `test_readme_only`、`Ran 1 test` 和 `OK`，且没有跳过，表示[这项演练](tests/test_workflows.py)通过。它只写自动清理的临时目录，在**同一个项目**内完成三步。
+
+1. 从只有 README 的目录开始。预览不写入，应用后新增三份文件，原 README 逐字节保留。
+2. 确认新文件会提示占位符，仅在样本中换入合成内容，走通 `AGENTS.md → tasks/todo.md → docs/project.md`。
+3. 把任务链接改指已有的 README。此时结构检查仍通过，路线检查应失败。恢复链接后复验两跳和原件。
+
+演练验证当前源码。若已有项目报错，先看[如何核对现场](#检查交接路线)。只拿到独立 Skill 包时，使用[包内脚本](docs/cross-project-reuse.md#安装技能)，仓库测试不随包分发。
 
 ## 选择使用方式
 
@@ -51,18 +67,26 @@ python3 scripts/project_memory.py init "$TARGET" --apply "$PREVIEW_DIGEST"
 python3 scripts/project_memory.py check "$TARGET"
 ```
 
-刚生成的文件含占位符，返回 1 属于预期。填好后重新检查，并运行目标项目自己的测试。即使结构检查返回 0，仍要用行为验证判断任务能否关闭。
+刚生成的文件含占位符。仅因占位符返回 1 属于预期，其他报错需逐项核对。填好后重新检查，并运行目标项目自己的测试。即使结构检查返回 0，仍要用行为验证判断任务能否关闭。
 
 ## 检查交接路线
 
-删除一个链接后，指向的文档可能还在，接手者却找不到了。用 `walk` 检查入口是否依次链接到任务和项目约定。以下示例直接检查本仓库。
+沿用上一步的 `TARGET`，在模板仓库根目录对实际项目运行以下只读检查。已有项目可以跳过初始化，直接设置 `TARGET`，分别运行上面的 `check` 和下面的 `walk`。
+
+```sh
+python3 scripts/project_memory.py walk "${TARGET:?请先指定项目目录}"
+```
+
+`walk` 默认沿 `AGENTS.md → tasks/todo.md → docs/project.md` 走两跳。**占位符报错可能遮住同一文件里的导航问题。** 先核对报错位置和正文链接。保留原文件，不要用重复初始化或批量替换来消除提示。已有自定义文档体系时按[实际路线复核](docs/cross-project-reuse.md#按交接路线复核)。
+
+下面两条命令的目标是 `.`，检查的是**维护仓库自身**。第一条走默认路线，第二条走指定路线。
 
 ```sh
 python3 scripts/project_memory.py walk .
 python3 scripts/project_memory.py walk . AGENTS.md docs/project.md docs/handoff.md
 ```
 
-第一条沿默认的 `AGENTS.md → tasks/todo.md → docs/project.md` 检查。第二条明确指定另一条路线。看到行号后，按文中所指的版本复核输入、规则和产物。即使末页写着失败，链接也可以全部有效。详见[检查边界](docs/cross-project-reuse.md#按交接路线复核)与[对抗性审查](docs/icm-review.md)。
+看到行号后，按文中所指的版本复核输入、规则和产物。即使末页写着失败，链接也可以全部有效。详见[检查边界](docs/cross-project-reuse.md#按交接路线复核)与[对抗性审查](docs/icm-review.md)。
 
 ## 怎样判断一条记录值得保留
 
@@ -76,10 +100,28 @@ python3 scripts/project_memory.py walk . AGENTS.md docs/project.md docs/handoff.
 
 ## 开发与验证
 
-修改模板、脚本或分发包前，请阅读[仓库维护入口](AGENTS.md)。从本仓库根目录运行回归测试，测试只使用临时项目。
+修改前先读[仓库维护入口](AGENTS.md)。在本仓库根目录用标准测试发现运行全量回归。测试只读仓库，写入限于临时样本。不需要连接外部服务。
+
+```sh
+python3 -B -m unittest -v
+```
+
+原有的显式发现方式也可以继续使用。
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
+
+确认退出码为 0、结果为 `OK`，并检查输出中的实际用例。应同时看到[脚本和独立包测试](tests/test_project_memory.py)及[两项工作流测试](tests/test_workflows.py)。`test_repository` 检查本仓库文档，`test_readme_only` 检查生成物。测试总数随版本变化。
+
+| 遇到的情况 | 下一步 |
+| --- | --- |
+| `Ran 0 tests`、用例跳过或无法导入 | 先核对工作目录、源码是否完整和用例全名。部分 Python 版本在零命中时仍返回 0 |
+| `test_repository` 失败 | 看输出中的文件和行号，核对根目录入口、运行说明与维护约定 |
+| `test_readme_only` 在预览时就返回 `BLOCK` | 先看缺失路径或冲突。若缺 `starter/` 下的文件，先核对同版本源码是否齐全。此时尚未验证应用结果 |
+| `test_readme_only` 在生成或导航时失败 | 对照[行为与源码](docs/project.md#按现象定位)，区分复制错误和失效链接。修复后重新运行同一场景及全量回归 |
+| 本地测试通过，其他项目仍有问题 | 核实所用模板或包的版本、实际目标和两条只读检查的输出。已有文件不会随模板升级 |
+
+理解设计取舍可读[项目友好性试点](docs/agent-friendliness.md)和[自主运行方案](docs/agent-autonomy.md)。[四阶段复审与运行约束](docs/agent-controls.md)用一次分批交付说明怎样验证最终版本。设计中的权限控制尚未部署。本地验证不包含远端发布或客户端加载。
 
 本仓库采用 [Apache-2.0](LICENSE) 许可。
